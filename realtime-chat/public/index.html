@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatSphere – Real-Time Chat</title>
+  <meta name="description" content="ChatSphere: A beautiful real-time chat application with WebSocket technology, private messaging, rooms, and more." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ AUTH SCREEN -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-bg">
+    <div class="auth-orb orb1"></div>
+    <div class="auth-orb orb2"></div>
+    <div class="auth-orb orb3"></div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">💬</div>
+      <h1 class="logo-text">ChatSphere</h1>
+      <p class="logo-sub">Real-time messaging for everyone</p>
+    </div>
+
+    <div class="auth-form">
+      <div class="form-group">
+        <label for="username-input">Choose your username</label>
+        <input
+          id="username-input"
+          type="text"
+          placeholder="e.g. CoolUser42"
+          maxlength="20"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <span id="auth-error" class="auth-error"></span>
+      </div>
+
+      <div class="form-group">
+        <label>Pick your avatar color</label>
+        <div class="color-picker" id="color-picker">
+          <div class="color-swatch active" data-color="#6366f1" style="background:#6366f1;"></div>
+          <div class="color-swatch" data-color="#ec4899" style="background:#ec4899;"></div>
+          <div class="color-swatch" data-color="#f59e0b" style="background:#f59e0b;"></div>
+          <div class="color-swatch" data-color="#10b981" style="background:#10b981;"></div>
+          <div class="color-swatch" data-color="#3b82f6" style="background:#3b82f6;"></div>
+          <div class="color-swatch" data-color="#ef4444" style="background:#ef4444;"></div>
+          <div class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6;"></div>
+          <div class="color-swatch" data-color="#06b6d4" style="background:#06b6d4;"></div>
+        </div>
+        <div class="avatar-preview">
+          <div class="avatar-preview-circle" id="avatar-preview" style="background:#6366f1;">U</div>
+          <span>Your avatar preview</span>
+        </div>
+      </div>
+
+      <button class="btn-join" id="join-btn">
+        <span>Join ChatSphere</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════ MAIN APP -->
+<div id="app" class="app hidden">
+
+  <!-- ─── SIDEBAR ──────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <span class="sidebar-logo-icon">💬</span>
+        <span class="sidebar-logo-text">ChatSphere</span>
+      </div>
+      <div class="sidebar-actions">
+        <button class="icon-btn" id="mute-btn" title="Mute sounds">
+          <svg id="mute-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 16px; height: 16px;">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="status-btn" title="Change status">
+          <span id="status-indicator" class="status-dot online"></span>
+        </button>
+        <button class="icon-btn" id="logout-btn" title="Logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search -->
+    <div class="sidebar-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input id="search-input" type="text" placeholder="Search rooms & users..." />
+    </div>
+
+    <!-- Rooms -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">
+        <span style="display:flex;align-items:center;gap:6px;">ROOMS <button id="create-room-btn" class="create-room-btn-icon" title="Create public room">＋</button></span>
+        <span class="section-badge" id="rooms-count">4</span>
+      </div>
+      <div class="rooms-list" id="rooms-list"></div>
+    </div>
+
+    <!-- Direct Messages -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">
+        <span>DIRECT MESSAGES</span>
+        <span class="section-badge" id="users-count">0</span>
+      </div>
+      <div class="users-list" id="users-list"></div>
+    </div>
+
+    <!-- My Profile -->
+    <div class="sidebar-profile" id="my-profile">
+      <div class="profile-avatar" id="my-avatar"></div>
+      <div class="profile-info">
+        <div class="profile-name" id="my-username"></div>
+        <div class="profile-status" id="my-status">● Online</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ─── MAIN CHAT ─────────────────────────────────────────── -->
+  <main class="chat-main">
+
+    <!-- Chat Header -->
+    <div class="chat-header" id="chat-header">
+      <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" title="Toggle menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <div class="chat-header-info">
+        <div class="chat-header-icon" id="chat-icon">💬</div>
+        <div>
+          <div class="chat-header-name" id="chat-name">General</div>
+          <div class="chat-header-desc" id="chat-desc">General chat for everyone</div>
+        </div>
+      </div>
+      <div class="chat-header-actions">
+        <div id="typing-display" class="typing-display hidden"></div>
+        <button class="icon-btn" id="members-btn" title="Members">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages-container" id="messages-container">
+      <div class="messages-list" id="messages-list">
+        <div class="welcome-banner" id="welcome-banner">
+          <div class="welcome-icon" id="welcome-icon">💬</div>
+          <h2 id="welcome-title">Welcome to General!</h2>
+          <p id="welcome-desc">This is the beginning of the conversation. Say hello!</p>
+        </div>
+      </div>
+      <!-- Scroll to bottom button -->
+      <button id="scroll-bottom-btn" class="scroll-bottom-btn hidden" title="Scroll to bottom">
+        <span id="scroll-bottom-badge" class="scroll-bottom-badge hidden">0</span>
+        <span class="scroll-bottom-text">↓ New messages</span>
+      </button>
+    </div>
+
+    <!-- Typing Indicator -->
+    <div class="typing-bar" id="typing-bar"></div>
+
+    <!-- Input Area -->
+    <div class="input-area">
+      <!-- File preview -->
+      <div class="file-preview" id="file-preview" style="display:none;">
+        <div id="file-preview-thumb"></div>
+        <div class="file-preview-name" id="file-preview-name"></div>
+        <div class="file-preview-size" id="file-preview-size"></div>
+        <button class="file-preview-remove" id="file-preview-remove">✕</button>
+      </div>
+
+      <div class="input-bar">
+        <button class="input-icon-btn" id="emoji-btn" title="Emoji">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>
+        </button>
+        <button class="input-icon-btn" id="attach-btn" title="Attach file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <input
+          id="message-input"
+          type="text"
+          placeholder="Message #general…"
+          autocomplete="off"
+          maxlength="2000"
+        />
+        <button class="send-btn" id="send-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2L15 22 11 13 2 9l20-7z"/></svg>
+        </button>
+      </div>
+
+      <!-- Emoji Picker -->
+      <div class="emoji-picker" id="emoji-picker" style="display:none;">
+        <div class="emoji-search-bar">
+          <input type="text" id="emoji-search" placeholder="Search emoji..." />
+        </div>
+        <div class="emoji-grid" id="emoji-grid"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ─── MEMBERS PANEL ─────────────────────────────────────── -->
+  <aside class="members-panel hidden" id="members-panel">
+    <div class="members-panel-header">
+      <h3>Members</h3>
+      <button class="icon-btn" id="close-members-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="members-list" id="members-panel-list"></div>
+  </aside>
+</div>
+
+<!-- Status Dropdown -->
+<div class="status-dropdown hidden" id="status-dropdown">
+  <button class="status-option" data-status="online"><span class="status-dot online"></span>Online</button>
+  <button class="status-option" data-status="away"><span class="status-dot away"></span>Away</button>
+  <button class="status-option" data-status="busy"><span class="status-dot busy"></span>Do Not Disturb</button>
+</div>
+
+<!-- File Input -->
+<input type="file" id="file-input" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.pptx,.xlsx" style="display:none;" />
+
+<!-- Reaction Picker Popup -->
+<div class="reaction-popup hidden" id="reaction-popup">
+  <div class="reaction-popup-emojis" id="reaction-popup-emojis"></div>
+</div>
+
+<!-- Notification Toast -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Mobile menu backdrop overlay -->
+<div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+<!-- Create Room Modal -->
+<div id="room-modal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Create Public Room</h2>
+      <button id="room-modal-close" class="modal-close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="room-name-input">Room Name</label>
+        <input type="text" id="room-name-input" placeholder="e.g. Design, Memes, Gaming" maxlength="20" autocomplete="off" />
+        <span id="room-name-error" class="auth-error"></span>
+      </div>
+      <div class="form-group">
+        <label>Select Room Icon (Emoji)</label>
+        <div class="emoji-selections" id="room-emoji-selections">
+          <button class="room-emoji-opt active" data-emoji="💬">💬</button>
+          <button class="room-emoji-opt" data-emoji="🎨">🎨</button>
+          <button class="room-emoji-opt" data-emoji="🎮">🎮</button>
+          <button class="room-emoji-opt" data-emoji="🚀">🚀</button>
+          <button class="room-emoji-opt" data-emoji="💡">💡</button>
+          <button class="room-emoji-opt" data-emoji="🎵">🎵</button>
+          <button class="room-emoji-opt" data-emoji="🍿">🍿</button>
+          <button class="room-emoji-opt" data-emoji="💼">💼</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="room-desc-input">Description</label>
+        <input type="text" id="room-desc-input" placeholder="What is this room about?" maxlength="60" autocomplete="off" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="room-create-submit" class="btn-join">
+        <span>Create Room</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/notifications.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
